@@ -3,6 +3,7 @@ set -eu
 /usr/bin/python3 - "${1:-/Applications/electronwmd.app}" <<'PY'
 from pathlib import Path
 from datetime import datetime
+import hashlib
 import os
 import plistlib
 import shutil
@@ -133,8 +134,19 @@ for old_label, new_label in labels:
         ui = replace_once(ui, old_label, new_label)
 if backend.count("recordingTime: recordingTime ??") != 2:
     raise SystemExit("Could not verify both Hi-MD timestamp writers.")
-if ui == original_ui and backend == original_writer:
-    print("Both patches are already installed.")
+usb_path = Path("Contents/Resources/app/dist/wusb-interop.js")
+usb_original = (app / usb_path).read_text(encoding="utf-8")
+usb_patch = '    // LAM-Z05 macOS unconfigured-device fix v1.\n    async getWebDevice(device) {\n        const descriptor = device.deviceDescriptor;\n        if (process.platform === "darwin" && descriptor.idVendor === 0x054c && descriptor.idProduct === 0x0101 && !device.configDescriptor) {\n            const openedHere = !device.interfaces;\n            const previousTimeout = device.timeout;\n            try {\n                if (openedHere) device.open(false);\n                device.timeout = 3000;\n                console.log("[LAM-Z05] No active USB configuration; selecting configuration 1");\n                await new Promise((resolve, reject) => device.setConfiguration(1, error => error ? reject(error) : resolve()));\n                console.log("[LAM-Z05] Configuration 1 enabled");\n            } catch (error) {\n                console.error("[LAM-Z05] USB configuration failed:", error);\n                throw error;\n            } finally {\n                device.timeout = previousTimeout;\n                if (openedHere && device.interfaces) device.close();\n            }\n        }\n        return super.getWebDevice(device);\n    }\n'
+usb_anchor = 'class WebUSBInterop extends usb_1.WebUSB {\n'
+if usb_patch in usb_original:
+    usb_fixed = usb_original
+else:
+    if hashlib.sha256((app / usb_path).read_bytes()).hexdigest() != '654ad8b360907e3ee9023a41175f2e5f0e2eff4897e2a26fd81c1ef0d677fb19':
+        raise SystemExit("Unexpected USB bridge source. No changes were made.")
+    usb_fixed = replace_once(usb_original, usb_anchor, usb_anchor + usb_patch)
+
+if ui == original_ui and backend == original_writer and usb_fixed == usb_original:
+    print("All patches are already installed.")
     sys.exit(0)
 
 # Stage and verify the complete bundle before replacing anything in Applications.
@@ -145,11 +157,12 @@ with tempfile.TemporaryDirectory(prefix=".ewmd-recording-date-", dir=app.parent)
     subprocess.run(["/usr/bin/ditto", str(app), str(candidate)], check=True)
     (candidate / renderer).write_text(ui, encoding="utf-8")
     (candidate / writer).write_text(backend, encoding="utf-8")
+    (candidate / usb_path).write_text(usb_fixed, encoding="utf-8")
     binary = candidate / "Contents/MacOS/electronwmd"
     environment = {**os.environ, "ELECTRON_RUN_AS_NODE": "1"}
     ui_check = Path(scratch) / "renderer.mjs"
     ui_check.write_text(ui, encoding="utf-8")
-    for script in (ui_check, candidate / writer):
+    for script in (ui_check, candidate / writer, candidate / usb_path):
         subprocess.run([str(binary), "--check", str(script)], env=environment, check=True)
     sign = ["/usr/bin/codesign", "--force", "--sign", "-",
             "--preserve-metadata=identifier,entitlements,flags"]
