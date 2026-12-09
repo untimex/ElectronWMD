@@ -1,19 +1,21 @@
 [简体中文](README.zh-CN.md) · [Upstream ElectronWMD](https://github.com/asivery/ElectronWMD)
 
-# ElectronWMD for macOS · Parallel encoding, Hi-MD timestamps, and LAM-Z05
+# ElectronWMD for macOS · Parallel encoding, Hi-MD timestamps, and USB fixes
 
-This fork publishes three modifications used in the macOS arm64 build of ElectronWMD **0.5.3-1.6.1**, the desktop edition of Web MiniDisc Pro.
+This fork publishes four modifications used in the macOS arm64 build of ElectronWMD **0.5.3-1.6.1**, the desktop edition of Web MiniDisc Pro.
 
 - **Four-way encoding.** Batch uploads can prepare up to four tracks concurrently. Tracks are passed to the device in the original queue order. Actual encoding throughput depends on the selected encoder and its ability to handle overlapping requests.
 - **Hi-MD recording date and time.** With **HiMD (Full)** connected, **Upload Settings → Write recording date and time** is enabled by default. Leave the date blank to use the Mac's local time during transfer, or enter a custom date and time. Unchecking the option saves that preference.
 
 - **Sony LAM-Z05 on macOS.** Selects USB configuration 1 before WebUSB enumerates interfaces when the device (`054c:0101`) is unconfigured. See [upstream issue #75](https://github.com/asivery/ElectronWMD/issues/75).
 
+- **Sony MZ-RH1 in Hi-MD (Full) on macOS.** Fixes USB mass-storage reset recovery and aligns bulk-read buffers to the endpoint packet size. Verified on macOS 27.2.1 by listing tracks, writing a track, and playing it back on the RH1.
+
 ## Install
 
 Download the prebuilt **Apple Silicon** app from [Releases](https://github.com/untimex/ElectronWMD/releases/latest), then unzip it. The app is ad-hoc signed and is not notarized.
 
-To apply the same changes to an existing upstream app:
+The RH1 fix is included in the installer below. Apply it to an existing compatible 0.5.3-1.6.1 app, including a build from this fork that predates the RH1 fix:
 
 1. Download and extract the **mac_arm64** build from the [upstream 0.5.3-1.6.1 release](https://github.com/asivery/ElectronWMD/releases/tag/v0.5.3-1.6.1).
 2. Close ElectronWMD and download [Install-EWMD-HiMD-Extras.command](Install-EWMD-HiMD-Extras.command). Open Terminal in the download folder and run:
@@ -27,6 +29,6 @@ To apply the same changes to an existing upstream app:
 
 The script checks the version and expected code before modifying a staged copy, validates the JavaScript, and applies a local ad-hoc signature. The original bundle is saved in an `EWMD-Backups` folder alongside the app. To roll back, quit ElectronWMD and restore that backup as `electronwmd.app`.
 
-The installer contains the patch source for all three changes. It targets the renderer bundle and the bundled Hi-MD writers in this specific release. The timestamp feature was also proposed upstream in [Web MiniDisc Pro PR #112](https://github.com/asivery/webminidisc/pull/112).
+The installer contains the patch source for all four changes. It targets the renderer bundle, Hi-MD writers, and USB drivers in this specific release. The timestamp feature was also proposed upstream in [Web MiniDisc Pro PR #112](https://github.com/asivery/webminidisc/pull/112).
 
 Project and build documentation are available in the [upstream README](https://github.com/asivery/ElectronWMD#readme). The upstream license applies.
