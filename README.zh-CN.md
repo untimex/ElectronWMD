@@ -2,11 +2,11 @@
 
 # ElectronWMD · macOS arm64 · Hi-MD PCM & 35ELK
 
-## untimex.4
+## untimex.5
 
 - PCM 写入时最多预备下一首，分块传输到 Mac 辅助进程，减少重复复制。其他格式保留最多四路转码。
 - 结束时显示碟片保存状态。进度日志保存在 `~/Library/Logs/EWMD-PCM.log`。
-- 勾选 Shift-JIS 转换后，普通 MD 全角标题及 Hi-MD 标签按 35ELK 表替换缺字。中文中点 `·` 转为 `・`（81 45）。未勾选时沿用原编码。
+- 勾选 Shift-JIS 转换后，普通 MD 全角标题及 Hi-MD 标签按 35ELK 表替换缺字。将包括 `‧`（U+2027）在内的 11 种符号（`· ‧ • ∙ ⋅ ・ ･ · ⦁ ⸱ ⸳`）统一转为 `・`（Shift-JIS 81 45）。未勾选时沿用原编码。
 - MZ-RH1 和 1GB Hi-MD 实测连续写入三首 PCM 成功。九首队列及中点回读仅做了模拟测试。
 
 可从 [Releases](https://github.com/untimex/ElectronWMD/releases/latest) 下载 **Apple Silicon** 成品 App，解压即可。此版本使用临时签名，未经 Apple 公证。

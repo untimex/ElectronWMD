@@ -2,11 +2,11 @@
 
 # ElectronWMD · macOS arm64 · Hi-MD PCM & 35ELK
 
-## untimex.4
+## untimex.5
 
 - PCM prepares at most one track ahead. Framed transfers to the Mac helper avoid repeated buffer copies. Other formats retain up to four parallel conversions.
 - Shows disc finalization status and logs progress to `~/Library/Logs/EWMD-PCM.log`.
-- Optional 35ELK Shift-JIS substitution covers NetMD full-width titles and Hi-MD metadata. It maps `·` to `・` (81 45). Leave it off for the existing encoding behavior.
+- Optional 35ELK Shift-JIS substitution covers NetMD full-width titles and Hi-MD metadata. It normalizes 11 variants (`· ‧ • ∙ ⋅ ・ ･ · ⦁ ⸱ ⸳`) to `・` (Shift-JIS 81 45), including U+2027. Leave it off for the existing encoding behavior.
 - Three PCM tracks were written in one batch on an MZ-RH1 with 1 GB Hi-MD. The nine-track queue and middle-dot round trip were tested in simulation only.
 
 Download the prebuilt **Apple Silicon** app from [Releases](https://github.com/untimex/ElectronWMD/releases/latest), then unzip it. The app is ad-hoc signed and is not notarized.
