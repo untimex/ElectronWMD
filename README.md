@@ -1,19 +1,32 @@
 [简体中文](README.zh-CN.md) · [Upstream ElectronWMD](https://github.com/asivery/ElectronWMD)
 
-# ElectronWMD for macOS · Parallel encoding, Hi-MD timestamps, and USB fixes
+# ElectronWMD · macOS arm64 · Hi-MD PCM & 35ELK
 
-This fork publishes four modifications used in the macOS arm64 build of ElectronWMD **0.5.3-1.6.1**, the desktop edition of Web MiniDisc Pro.
+## untimex.4
 
-- **Four-way encoding.** Batch uploads can prepare up to four tracks concurrently. Tracks are passed to the device in the original queue order. Actual encoding throughput depends on the selected encoder and its ability to handle overlapping requests.
+- PCM prepares at most one track ahead. Framed transfers to the Mac helper avoid repeated buffer copies. Other formats retain up to four parallel conversions.
+- Shows disc finalization status and logs progress to `~/Library/Logs/EWMD-PCM.log`.
+- Optional 35ELK Shift-JIS substitution covers NetMD full-width titles and Hi-MD metadata. It maps `·` to `・` (81 45). Leave it off for the existing encoding behavior.
+- Three PCM tracks were written in one batch on an MZ-RH1 with 1 GB Hi-MD. The nine-track queue and middle-dot round trip were tested in simulation only.
+
+Download the prebuilt **Apple Silicon** app from [Releases](https://github.com/untimex/ElectronWMD/releases/latest), then unzip it. The app is ad-hoc signed and is not notarized.
+
+To reproduce the app resources, use a fresh [untimex.3](https://github.com/untimex/ElectronWMD/releases/tag/v0.5.3-1.6.1-untimex.3) copy named electronwmd.app and run the [patch](apply-pcm-jis.cjs) with Node.js.
+
+```sh
+node apply-pcm-jis.cjs ./electronwmd.app
+codesign --force --sign - ./electronwmd.app
+codesign --verify --deep --strict ./electronwmd.app
+```
+
+## untimex.3 · Legacy features and installer (excludes PCM and 35ELK updates)
+
+- **Non-PCM four-way encoding.** Batch uploads can prepare up to four tracks concurrently. Tracks are passed to the device in the original queue order. Actual encoding throughput depends on the selected encoder and its ability to handle overlapping requests.
 - **Hi-MD recording date and time.** With **HiMD (Full)** connected, **Upload Settings → Write recording date and time** is enabled by default. Leave the date blank to use the Mac's local time during transfer, or enter a custom date and time. Unchecking the option saves that preference.
 
 - **Sony LAM-Z05 on macOS.** Selects USB configuration 1 before WebUSB enumerates interfaces when the device (`054c:0101`) is unconfigured. See [upstream issue #75](https://github.com/asivery/ElectronWMD/issues/75).
 
 - **Sony MZ-RH1 in Hi-MD (Full) on macOS.** Fixes USB mass-storage reset recovery and aligns bulk-read buffers to the endpoint packet size. Verified on macOS 27.2.1 by listing tracks, writing a track, and playing it back on the RH1.
-
-## Install
-
-Download the prebuilt **Apple Silicon** app from [Releases](https://github.com/untimex/ElectronWMD/releases/latest), then unzip it. The app is ad-hoc signed and is not notarized.
 
 The RH1 fix is included in the installer below. Apply it to an existing compatible 0.5.3-1.6.1 app, including a build from this fork that predates the RH1 fix:
 
