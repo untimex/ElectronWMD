@@ -2,6 +2,26 @@
 
 # ElectronWMD · macOS arm64 · Hi-MD PCM & 35ELK
 
+## untimex.6 · macOS Net MD 通用连接修复
+
+[下载 Apple Silicon 版](https://github.com/untimex/ElectronWMD/releases/latest) · [补丁源码](apply-netmd.cjs) · [模拟测试](test-netmd.cjs)
+
+- 修复 macOS 识别了 Net MD 设备但尚未启用 USB 配置时出现的 `Connection Failed`。EWMD 会根据 netmd-js 的支持列表，在枚举接口前按需启用配置 1。已配置的设备沿用原流程。
+- 热插拔和点击连接同时触发时，共用同一次初始化。对与 Hi-MD 或 Network Walkman 共用编号的设备，先检查接口类型。保留 untimex.5 的 35ELK、PCM、转码及录制时间功能。
+- 实机验证了 macOS 27.3.1 上 Sony CMT-M333NT 的连接和 4 首 SP 曲目的读取。未测试写盘。47 组 Net MD 编号均做了模拟测试。新机型仍需底层库支持。
+
+### 从 untimex.5 重建
+
+退出 EWMD，用 [untimex.5](https://github.com/untimex/ElectronWMD/releases/tag/v0.5.3-1.6.1-untimex.5) 解压出的应用副本执行以下命令。补丁会核验 USB 模块修改前后的 SHA-256。发布版采用本地临时签名，未经 Apple 公证。
+
+```sh
+APP="./EWMD-35ELK-PCM-JIS2.app"
+node apply-netmd.cjs "$APP"
+codesign --force --sign - "$APP"
+codesign --verify --deep --strict "$APP"
+ELECTRON_RUN_AS_NODE=1 "$APP/Contents/MacOS/electronwmd" test-netmd.cjs "$APP"
+```
+
 ## untimex.5
 
 - PCM 写入时最多预备下一首，分块传输到 Mac 辅助进程，减少重复复制。其他格式保留最多四路转码。
@@ -9,7 +29,7 @@
 - 勾选 Shift-JIS 转换后，普通 MD 全角标题及 Hi-MD 标签按 35ELK 表替换缺字。将包括 `‧`（U+2027）在内的 11 种符号（`· ‧ • ∙ ⋅ ・ ･ · ⦁ ⸱ ⸳`）统一转为 `・`（Shift-JIS 81 45）。未勾选时沿用原编码。
 - MZ-RH1 和 1GB Hi-MD 实测连续写入三首 PCM 成功。九首队列及中点回读仅做了模拟测试。
 
-可从 [Releases](https://github.com/untimex/ElectronWMD/releases/latest) 下载 **Apple Silicon** 成品 App，解压即可。此版本使用临时签名，未经 Apple 公证。
+可从 [Releases](https://github.com/untimex/ElectronWMD/releases/tag/v0.5.3-1.6.1-untimex.5) 下载 **Apple Silicon** 成品 App，解压即可。此版本使用临时签名，未经 Apple 公证。
 
 如需重建，将 [untimex.3](https://github.com/untimex/ElectronWMD/releases/tag/v0.5.3-1.6.1-untimex.3) 的全新副本命名为 electronwmd.app，用 Node.js 运行 [补丁](apply-pcm-jis.cjs)。
 
